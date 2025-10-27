@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Predicción Climática</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-100">
+    <div class="container mx-auto px-4 py-8">
+        <header class="mb-8 flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">Dashboard de Predicción Climática</h1>
+                <p class="text-gray-600">Sistema de predicción de temperatura usando LSTM</p>
+            </div>
+            <div class="flex space-x-3">
+                <a href="{{ url_for('reports') }}" class="bg-purple-500 hover:bg-purple-600 text-white font-medium py-2 px-4 rounded-md transition duration-300">
+                    <i class="fas fa-chart-bar mr-2"></i>
+                    Ver Reportes
+                </a>
+                <a href="{{ url_for('logout') }}" class="bg-red-500 hover:bg-red-600 text-white font-medium py-2 px-4 rounded-md transition duration-300">
+                    <i class="fas fa-sign-out-alt mr-2"></i>
+                    Cerrar Sesión
+                </a>
+            </div>
+        </header>
+
+        <!-- Predicción del día siguiente -->
+        <section class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">
+                <i class="fas fa-temperature-high text-red-500 mr-2"></i>
+                Predicción para el día siguiente ({{ next_date }})
+            </h2>
+            
+            {% if prediction %}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Tarjeta de Temperatura -->
+                    <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-6 text-center">
+                        <div class="text-6xl mb-2">{{ temp_icon }}</div>
+                        <div class="text-3xl font-bold text-blue-600">
+                            {{ "%.1f"|format(prediction) }}°C
+                        </div>
+                        <div class="text-lg text-gray-700 mt-2">
+                            Sensación: <span class="font-semibold">{{ temp_desc }}</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Tarjeta de Condición Climática -->
+                    <div class="bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg p-6 text-center">
+                        <div class="text-6xl mb-2">{{ weather_icon }}</div>
+                        <div class="text-xl font-semibold text-gray-800">
+                            Condición Esperada
+                        </div>
+                        <div class="text-lg text-gray-700 mt-2">
+                            {{ weather_desc }}
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4">
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <i class="fas fa-exclamation-triangle text-yellow-400"></i>
+                        </div>
+                        <div class="ml-3">
+                            <p class="text-sm text-yellow-700">
+                                No hay suficientes datos para hacer una predicción. Agrega al menos 7 días de datos históricos.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </section>
+
+        <!-- Gráficos -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">
+                    <i class="fas fa-chart-line text-blue-500 mr-2"></i>
+                    Temperaturas
+                </h2>
+                <canvas id="tempChart" width="400" height="200"></canvas>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">
+                    <i class="fas fa-tint text-blue-500 mr-2"></i>
+                    Humedad y Lluvia
+                </h2>
+                <canvas id="humidityChart" width="400" height="200"></canvas>
+            </div>
+        </section>
+
+        <!-- Formulario para agregar datos -->
+        <section class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">
+                <i class="fas fa-plus-circle text-green-500 mr-2"></i>
+                Agregar Datos Climáticos
+            </h2>
+            <form action="/add" method="post" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                    <label for="fecha" class="block text-sm font-medium text-gray-700 mb-1">Fecha</label>
+                    <input type="date" id="fecha" name="fecha" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="temp_max" class="block text-sm font-medium text-gray-700 mb-1">Temperatura Máxima (°C)</label>
+                    <input type="number" id="temp_max" name="temp_max" step="0.1" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="temp_min" class="block text-sm font-medium text-gray-700 mb-1">Temperatura Mínima (°C)</label>
+                    <input type="number" id="temp_min" name="temp_min" step="0.1" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="humedad" class="block text-sm font-medium text-gray-700 mb-1">Humedad (%)</label>
+                    <input type="number" id="humedad" name="humedad" min="0" max="100" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="viento" class="block text-sm font-medium text-gray-700 mb-1">Velocidad del Viento (km/h)</label>
+                    <input type="number" id="viento" name="viento" step="0.1" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="lluvia" class="block text-sm font-medium text-gray-700 mb-1">Lluvia (mm)</label>
+                    <input type="number" id="lluvia" name="lluvia" step="0.1" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="md:col-span-2 lg:col-span-3">
+                    <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-md transition duration-300">
+                        <i class="fas fa-save mr-2"></i>
+                        Agregar Datos
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Tabla de datos -->
+        <section class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">
+                <i class="fas fa-table text-purple-500 mr-2"></i>
+                Datos Climáticos
+            </h2>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Temp. Máx. (°C)</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Temp. Mín. (°C)</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Humedad (%)</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Viento (km/h)</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Lluvia (mm)</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% for item in data %}
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ item.fecha }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ item.temp_max_c }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ item.temp_min_c }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ item.humedad_pct }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ item.viento_kmh }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ item.lluvia_mm }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                <button onclick="editRow({{ loop.index0 }})" class="text-indigo-600 hover:text-indigo-900 mr-3">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <a href="/delete/{{ loop.index0 }}" class="text-red-600 hover:text-red-900">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- Modal para editar datos -->
+    <div id="editModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="mt-3">
+                <h3 class="text-lg leading-6 font-medium text-gray-900 mb-4">Editar Datos Climáticos</h3>
+                <form id="editForm" action="" method="post">
+                    <input type="hidden" id="editIndex" name="editIndex">
+                    <div class="mb-4">
+                        <label for="editFecha" class="block text-sm font-medium text-gray-700 mb-1">Fecha</label>
+                        <input type="date" id="editFecha" name="fecha" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="mb-4">
+                        <label for="editTempMax" class="block text-sm font-medium text-gray-700 mb-1">Temperatura Máxima (°C)</label>
+                        <input type="number" id="editTempMax" name="temp_max" step="0.1" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="mb-4">
+                        <label for="editTempMin" class="block text-sm font-medium text-gray-700 mb-1">Temperatura Mínima (°C)</label>
+                        <input type="number" id="editTempMin" name="temp_min" step="0.1" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="mb-4">
+                        <label for="editHumedad" class="block text-sm font-medium text-gray-700 mb-1">Humedad (%)</label>
+                        <input type="number" id="editHumedad" name="humedad" min="0" max="100" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="mb-4">
+                        <label for="editViento" class="block text-sm font-medium text-gray-700 mb-1">Velocidad del Viento (km/h)</label>
+                        <input type="number" id="editViento" name="viento" step="0.1" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="mb-4">
+                        <label for="editLluvia" class="block text-sm font-medium text-gray-700 mb-1">Lluvia (mm)</label>
+                        <input type="number" id="editLluvia" name="lluvia" step="0.1" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="button" onclick="closeEditModal()" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium py-2 px-4 rounded-md mr-2">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-md">
+                            Guardar Cambios
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Datos para los gráficos
+        const data = {{ data | tojson }};
+        
+        // Preparar datos para el gráfico de temperaturas
+        const labels = data.map(item => item.fecha);
+        const tempMaxData = data.map(item => item.temp_max_c);
+        const tempMinData = data.map(item => item.temp_min_c);
+        
+        // Preparar datos para el gráfico de humedad y lluvia
+        const humidityData = data.map(item => item.humedad_pct);
+        const rainData = data.map(item => item.lluvia_mm);
+        
+        // Crear gráfico de temperaturas
+        const tempCtx = document.getElementById('tempChart').getContext('2d');
+        const tempChart = new Chart(tempCtx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Temperatura Máxima',
+                        data: tempMaxData,
+                        borderColor: 'rgb(255, 99, 132)',
+                        backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                        tension: 0.1
+                    },
+                    {
+                        label: 'Temperatura Mínima',
+                        data: tempMinData,
+                        borderColor: 'rgb(54, 162, 235)',
+                        backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                        tension: 0.1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Evolución de Temperaturas'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        title: {
+                            display: true,
+                            text: 'Temperatura (°C)'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Fecha'
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Crear gráfico de humedad y lluvia
+        const humidityCtx = document.getElementById('humidityChart').getContext('2d');
+        const humidityChart = new Chart(humidityCtx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Humedad (%)',
+                        data: humidityData,
+                        backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                        borderColor: 'rgb(54, 162, 235)',
+                        borderWidth: 1,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Lluvia (mm)',
+                        data: rainData,
+                        type: 'line',
+                        borderColor: 'rgb(75, 192, 192)',
+                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                        tension: 0.1,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Humedad y Lluvia'
+                    }
+                },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: 'Humedad (%)'
+                        }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: 'Lluvia (mm)'
+                        },
+                        grid: {
+                            drawOnChartArea: false,
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Fecha'
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Funciones para el modal de edición
+        function editRow(index) {
+            const item = data[index];
+            document.getElementById('editIndex').value = index;
+            document.getElementById('editFecha').value = item.fecha;
+            document.getElementById('editTempMax').value = item.temp_max_c;
+            document.getElementById('editTempMin').value = item.temp_min_c;
+            document.getElementById('editHumedad').value = item.humedad_pct;
+            document.getElementById('editViento').value = item.viento_kmh;
+            document.getElementById('editLluvia').value = item.lluvia_mm;
+            
+            document.getElementById('editForm').action = `/edit/${index}`;
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+        
+        function closeEditModal() {
+            document.getElementById('editModal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

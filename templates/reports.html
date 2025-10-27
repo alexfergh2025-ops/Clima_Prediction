@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reportes Climáticos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-100">
+    <div class="container mx-auto px-4 py-8">
+        <header class="mb-8 flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">Reportes Climáticos</h1>
+                <p class="text-gray-600">Análisis detallado de los datos climáticos</p>
+            </div>
+            <div class="flex space-x-3">
+                <a href="{{ url_for('index') }}" class="bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-md transition duration-300">
+                    <i class="fas fa-arrow-left mr-2"></i>
+                    Volver al Dashboard
+                </a>
+                <a href="{{ url_for('logout') }}" class="bg-red-500 hover:bg-red-600 text-white font-medium py-2 px-4 rounded-md transition duration-300">
+                    <i class="fas fa-sign-out-alt mr-2"></i>
+                    Cerrar Sesión
+                </a>
+            </div>
+        </header>
+
+        {% if has_data %}
+            <!-- Estadísticas Generales -->
+            <section class="bg-white rounded-lg shadow-md p-6 mb-8">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">
+                    <i class="fas fa-chart-pie text-purple-500 mr-2"></i>
+                    Estadísticas Generales
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-blue-50 rounded-lg p-4">
+                        <div class="text-blue-600 text-sm font-medium">Días Registrados</div>
+                        <div class="text-2xl font-bold text-blue-800">{{ stats.total_days }}</div>
+                    </div>
+                    <div class="bg-red-50 rounded-lg p-4">
+                        <div class="text-red-600 text-sm font-medium">Temp. Máxima Promedio</div>
+                        <div class="text-2xl font-bold text-red-800">{{ "%.1f"|format(stats.avg_temp_max) }}°C</div>
+                    </div>
+                    <div class="bg-blue-50 rounded-lg p-4">
+                        <div class="text-blue-600 text-sm font-medium">Temp. Mínima Promedio</div>
+                        <div class="text-2xl font-bold text-blue-800">{{ "%.1f"|format(stats.avg_temp_min) }}°C</div>
+                    </div>
+                    <div class="bg-green-50 rounded-lg p-4">
+                        <div class="text-green-600 text-sm font-medium">Lluvia Total</div>
+                        <div class="text-2xl font-bold text-green-800">{{ "%.1f"|format(stats.total_rain) }} mm</div>
+                    </div>
+                    <div class="bg-red-50 rounded-lg p-4">
+                        <div class="text-red-600 text-sm font-medium">Día Más Caluroso</div>
+                        <div class="text-xl font-bold text-red-800">{{ "%.1f"|format(stats.max_temp) }}°C</div>
+                        <div class="text-sm text-red-600">{{ stats.max_temp_date }}</div>
+                    </div>
+                    <div class="bg-blue-50 rounded-lg p-4">
+                        <div class="text-blue-600 text-sm font-medium">Día Más Frío</div>
+                        <div class="text-xl font-bold text-blue-800">{{ "%.1f"|format(stats.min_temp) }}°C</div>
+                        <div class="text-sm text-blue-600">{{ stats.min_temp_date }}</div>
+                    </div>
+                    <div class="bg-green-50 rounded-lg p-4">
+                        <div class="text-green-600 text-sm font-medium">Días de Lluvia</div>
+                        <div class="text-2xl font-bold text-green-800">{{ stats.rainy_days }}</div>
+                    </div>
+                    <div class="bg-purple-50 rounded-lg p-4">
+                        <div class="text-purple-600 text-sm font-medium">Tendencia</div>
+                        <div class="text-xl font-bold text-purple-800">{{ stats.trend_icon }} {{ stats.trend_desc }}</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Gráficos -->
+            <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold text-gray-800">
+                            <i class="fas fa-chart-line text-red-500 mr-2"></i>
+                            Evolución de Temperaturas
+                        </h2>
+                        <a href="/download_chart/temperature" class="bg-blue-500 hover:bg-blue-600 text-white font-medium py-1 px-3 rounded text-sm transition duration-300">
+                            <i class="fas fa-download mr-1"></i>
+                            Descargar
+                        </a>
+                    </div>
+                    <img src="data:image/png;base64,{{ temp_chart }}" alt="Gráfico de Temperaturas" class="w-full">
+                </div>
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold text-gray-800">
+                            <i class="fas fa-tint text-blue-500 mr-2"></i>
+                            Lluvia y Humedad
+                        </h2>
+                        <a href="/download_chart/rainfall" class="bg-blue-500 hover:bg-blue-600 text-white font-medium py-1 px-3 rounded text-sm transition duration-300">
+                            <i class="fas fa-download mr-1"></i>
+                            Descargar
+                        </a>
+                    </div>
+                    <img src="data:image/png;base64,{{ rain_chart }}" alt="Gráfico de Lluvia y Humedad" class="w-full">
+                </div>
+            </section>
+
+            <!-- Reporte Completo -->
+            <section class="bg-white rounded-lg shadow-md p-6 mb-8">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-semibold text-gray-800">
+                        <i class="fas fa-chart-area text-green-500 mr-2"></i>
+                        Reporte Completo
+                    </h2>
+                    <a href="/download_chart/comprehensive" class="bg-blue-500 hover:bg-blue-600 text-white font-medium py-1 px-3 rounded text-sm transition duration-300">
+                        <i class="fas fa-download mr-1"></i>
+                        Descargar
+                    </a>
+                </div>
+                <img src="data:image/png;base64,{{ comprehensive_chart }}" alt="Reporte Completo" class="w-full">
+            </section>
+
+            <!-- Descargar Datos -->
+            <section class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">
+                    <i class="fas fa-file-csv text-green-500 mr-2"></i>
+                    Descargar Datos
+                </h2>
+                <p class="text-gray-600 mb-4">Descarga todos los datos climáticos en formato CSV para análisis externos.</p>
+                <a href="/download_csv" class="bg-green-500 hover:bg-green-600 text-white font-medium py-2 px-4 rounded-md transition duration-300">
+                    <i class="fas fa-file-download mr-2"></i>
+                    Descargar CSV
+                </a>
+            </section>
+        {% else %}
+            <!-- Mensaje cuando no hay datos -->
+            <section class="bg-white rounded-lg shadow-md p-6">
+                <div class="text-center py-8">
+                    <i class="fas fa-exclamation-triangle text-yellow-500 text-5xl mb-4"></i>
+                    <h2 class="text-xl font-semibold text-gray-800 mb-2">No hay datos disponibles</h2>
+                    <p class="text-gray-600 mb-4">Agrega datos climáticos para generar reportes.</p>
+                    <a href="{{ url_for('index') }}" class="bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-md transition duration-300">
+                        <i class="fas fa-plus mr-2"></i>
+                        Agregar Datos
+                    </a>
+                </div>
+            </section>
+        {% endif %}
+    </div>
+</body>
+</html>
